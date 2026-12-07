@@ -3,97 +3,1024 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SealNet Block &amp; Asset Explorer</title>
+  <title>SealNet Explorer · Mainnet Block &amp; Asset Ledger</title>
+  <meta name="description" content="Official SealNet (SLNT) Layer-1 KAWPOW Proof-of-Work &amp; SEALGOLD asset explorer. Inspect live block height, circulating supply, transactions, addresses, and IPFS-verified assets." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sealnet-explorer-theme');
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0d1714; color: #e8f1ee; margin: 0; padding: 24px; }
-    .wrap { max-width: 1080px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1f3b32; padding-bottom: 16px; margin-bottom: 24px; }
-    h1 { margin: 0; font-size: 1.5rem; color: #f5b942; }
-    .sub { color: #8fb3a7; font-size: 0.9rem; }
-    .search-box { display: flex; gap: 8px; margin-bottom: 24px; }
-    input { flex: 1; padding: 12px 14px; border-radius: 6px; border: 1px solid #284d41; background: #13241f; color: #fff; font-size: 0.95rem; }
-    button { padding: 12px 20px; border-radius: 6px; border: none; background: #f5b942; color: #0d1714; font-weight: 700; cursor: pointer; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .card { background: #13241f; border: 1px solid #1f3b32; border-radius: 8px; padding: 16px; }
-    .card h3 { margin: 0 0 8px; font-size: 0.85rem; color: #8fb3a7; text-transform: uppercase; }
-    .card .val { font-size: 1.4rem; font-weight: 700; color: #fff; }
-    table { width: 100%; border-collapse: collapse; background: #13241f; border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
-    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #1f3b32; font-size: 0.9rem; }
-    th { background: #19312a; color: #8fb3a7; }
-    a { color: #f5b942; text-decoration: none; cursor: pointer; }
-    pre { background: #09110e; border: 1px solid #1f3b32; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #a7f3d0; }
-    .hidden { display: none; }
+    :root {
+      color-scheme: light;
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #F7F8FA;
+      --surface-elevated: #FFFFFF;
+      --surface-subtle: #F1F3F6;
+      --surface-header: rgba(255, 255, 255, 0.90);
+      --surface-code: #0F1115;
+      --text-primary: #0F1115;
+      --text-secondary: #525866;
+      --text-muted: #6B7280;
+      --border-hairline: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --emerald: #10B981;
+      --emerald-text: #047857;
+      --emerald-soft: rgba(16, 185, 129, 0.10);
+      --emerald-border: rgba(16, 185, 129, 0.30);
+      --gold: #D97706;
+      --gold-text: #B45309;
+      --gold-soft: rgba(217, 119, 6, 0.10);
+      --gold-border: rgba(217, 119, 6, 0.32);
+      --btn-primary-bg: #111827;
+      --btn-primary-hover: #1F2937;
+      --btn-primary-text: #FFFFFF;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --bg-primary: #0A0B0E;
+      --bg-secondary: #12141A;
+      --surface-elevated: #12141A;
+      --surface-subtle: #181B23;
+      --surface-header: rgba(10, 11, 14, 0.90);
+      --surface-code: #0D0F14;
+      --text-primary: #F4F5F7;
+      --text-secondary: #949BA8;
+      --text-muted: #6E7685;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --emerald: #10B981;
+      --emerald-text: #34D399;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.30);
+      --gold: #D97706;
+      --gold-text: #FBBF24;
+      --gold-soft: rgba(217, 119, 6, 0.14);
+      --gold-border: rgba(217, 119, 6, 0.34);
+      --btn-primary-bg: #F4F5F7;
+      --btn-primary-hover: #E2E5EB;
+      --btn-primary-text: #0A0B0E;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .mono, code, pre, .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    @media (min-width: 640px) {
+      .container { padding: 0 32px; }
+    }
+
+    /* Sticky 68px Institutional Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 68px;
+      background: var(--surface-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #111827;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    html.dark .brand-mark {
+      background: #181B23;
+      border: 1px solid var(--border-strong);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-explorer {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald-border);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 560px) {
+      .brand-sub { display: none; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 7px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-outline {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-subtle);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+    }
+
+    .btn-icon {
+      width: 38px;
+      padding: 0;
+    }
+
+    @media (max-width: 720px) {
+      .back-label { display: none; }
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 32px 0 64px;
+    }
+
+    /* Hero Search Strip */
+    .search-panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .search-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-heading h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .status-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--emerald-text);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+    }
+
+    .search-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .search-submit {
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 520px) {
+      .search-box { flex-direction: column; }
+      .search-submit { width: 100%; }
+    }
+
+    .quick-queries {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .quick-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .quick-chip:hover {
+      border-color: var(--emerald);
+      color: var(--emerald-text);
+    }
+
+    /* Search Result Box */
+    .result-box {
+      margin-bottom: 24px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      overflow: hidden;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .result-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .result-summary {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+    }
+
+    .result-kv {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 5px 10px;
+    }
+
+    .result-k {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .result-v {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .result-pre {
+      margin: 0;
+      padding: 16px 18px;
+      background: var(--surface-code);
+      color: #E5E7EB;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      max-height: 460px;
+    }
+
+    /* KPI Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .metric-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .metric-val {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .table-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    tbody tr {
+      transition: background-color 120ms ease;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-secondary);
+    }
+
+    a.explorer-link, button.explorer-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--emerald-text);
+      font-family: var(--font-mono);
+      font-size: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    a.explorer-link:hover, button.explorer-link:hover {
+      text-decoration: underline;
+    }
+
+    .badge-sealgold {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .badge-sealgold:hover {
+      border-color: var(--gold);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+    }
+
+    .badge-pill-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+    }
+
+    .hash-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .copy-btn.copied {
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+      background: var(--emerald-soft);
+    }
+
+    .ipfs-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--gold-text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .ipfs-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      background: #0A0B0E;
+      color: #949BA8;
+      padding: 20px 0;
+      font-size: 12.5px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .footer-links a {
+      color: #949BA8;
+      text-decoration: none;
+      transition: color 150ms ease;
+    }
+
+    .footer-links a:hover {
+      color: #FFFFFF;
+    }
+
+    .hidden { display: none !important; }
+    .spin { animation: spin 0.7s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .sun-icon { display: none; }
+    .moon-icon { display: block; }
+    html.dark .sun-icon { display: block; }
+    html.dark .moon-icon { display: none; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>SealNet Explorer</h1>
-        <div class="sub">Mainnet Seed Node: 130.210.59.11 &bull; KawPow Proof-of-Work</div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <polygon points="12,7.5 16.5,12 12,16.5 7.5,12" stroke="#10B981" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">SealNet</span>
+            <span class="badge-explorer">Explorer</span>
+          </div>
+          <div class="brand-sub">Mainnet &bull; KAWPOW Proof-of-Work</div>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <a href="https://sealnetchain.tech" class="btn btn-outline">
+          <span aria-hidden="true">&larr;</span>
+          <span class="back-label">Back to Main Site</span>
+        </a>
+        <button type="button" class="btn btn-outline" id="refreshBtn" onclick="loadOverview(true)">
+          <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+        <button type="button" class="btn btn-outline btn-icon" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle Light/Dark theme" title="Toggle Light/Dark theme">
+          <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" /><path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" /><path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+        </button>
       </div>
-      <button onclick="loadOverview()">Refresh</button>
-    </header>
-
-    <div class="search-box">
-      <input id="q" placeholder="Search block height, block/tx hash, S-address, or asset (e.g. SEALGOLD)..." onkeydown="if(event.key==='Enter') doSearch()" />
-      <button onclick="doSearch()">Search</button>
     </div>
+  </header>
 
-    <div id="resultBox" class="hidden">
-      <h3>Search Result <a style="float:right;font-size:0.85rem" onclick="document.getElementById('resultBox').classList.add('hidden')">Close</a></h3>
-      <pre id="resultJson"></pre>
+  <main>
+    <div class="container">
+      <!-- Search Panel -->
+      <section class="search-panel" aria-label="Blockchain Search">
+        <div class="search-heading">
+          <h1>Search Blocks, Transactions, Addresses &amp; Native Assets</h1>
+          <span class="status-live">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>LIVE RPC INDEX</span>
+          </span>
+        </div>
+        <div class="search-box">
+          <input
+            id="q"
+            class="search-input"
+            placeholder="Search block height, block/tx hash, S-address, or asset (e.g. SEALGOLD)..."
+            onkeydown="if(event.key==='Enter') doSearch()"
+            aria-label="Search SealNet blockchain"
+          />
+          <button type="button" class="btn btn-primary search-submit" onclick="doSearch()">Search</button>
+        </div>
+        <div class="quick-queries">
+          <span>Quick inspect:</span>
+          <button type="button" class="quick-chip" onclick="searchVal('SEALGOLD')">SEALGOLD</button>
+          <button type="button" class="quick-chip" onclick="searchVal('SEALGOLD/INFO')">SEALGOLD/INFO</button>
+          <button type="button" class="quick-chip" onclick="searchLatestBlock()">Latest Block</button>
+        </div>
+      </section>
+
+      <!-- Search Result Inspector -->
+      <section id="resultBox" class="result-box hidden" aria-live="polite">
+        <div class="result-header">
+          <div class="result-title-group">
+            <h3 class="result-title" id="resultTitle">Search Result</h3>
+            <span id="resultTypeBadge" class="badge-pill badge-pill-emerald"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="copy-btn" onclick="copyElementText('resultJson', this)">Copy JSON</button>
+            <button type="button" class="copy-btn" onclick="closeResult()">Close</button>
+          </div>
+        </div>
+        <div id="resultSummary" class="result-summary hidden"></div>
+        <pre id="resultJson" class="result-pre"></pre>
+      </section>
+
+      <!-- Live Telemetry Cards -->
+      <section class="metrics-grid" aria-label="Chain Overview Metrics">
+        <div class="metric-card">
+          <div class="metric-label">Block Height</div>
+          <div class="metric-val" id="height">—</div>
+          <div class="metric-sub">Mainnet Chain Tip</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Circulating Supply</div>
+          <div class="metric-val" id="circulatingSupply">—</div>
+          <div class="metric-sub">21,000,000 Max Cap &middot; 5 SLNT/blk</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Network Difficulty</div>
+          <div class="metric-val" id="diff">—</div>
+          <div class="metric-sub">KAWPOW PoW</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Active Peers</div>
+          <div class="metric-val" id="peers">—</div>
+          <div class="metric-sub">Connected P2P Nodes</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Issued Assets</div>
+          <div class="metric-val" id="assetCount">—</div>
+          <div class="metric-sub">Layer-1 UTXO Tokens</div>
+        </div>
+      </section>
+
+      <!-- On-Chain Assets Table -->
+      <div class="section-head">
+        <h2>On-Chain Assets</h2>
+        <span class="section-meta">Verified Protocol UTXO Registry</span>
+      </div>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset Name</th>
+                <th>Total Supply</th>
+                <th>Units</th>
+                <th>Reissuable</th>
+                <th>IPFS Metadata</th>
+              </tr>
+            </thead>
+            <tbody id="assetsBody">
+              <tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:24px;">Loading assets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Latest Blocks Table -->
+      <div class="section-head">
+        <h2>Latest Blocks</h2>
+        <span class="section-meta">60s Target Block Time</span>
+      </div>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Height</th>
+                <th>Block Hash</th>
+                <th>Transactions</th>
+                <th>Size (Bytes)</th>
+                <th>Timestamp (UTC)</th>
+              </tr>
+            </thead>
+            <tbody id="blocksBody">
+              <tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:24px;">Loading blocks...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
+  </main>
 
-    <div class="cards">
-      <div class="card"><h3>Block Height</h3><div class="val" id="height">-</div></div>
-      <div class="card"><h3>Network Difficulty</h3><div class="val" id="diff">-</div></div>
-      <div class="card"><h3>Active Peers</h3><div class="val" id="peers">-</div></div>
-      <div class="card"><h3>Issued Assets</h3><div class="val" id="assetCount">-</div></div>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 SealNet Chain &middot; Open-Source MIT License</span>
+      <div class="footer-links">
+        <a href="https://sealnetchain.tech">Main Site</a>
+        <a href="https://sealnetchain.tech/developers">Developers</a>
+        <a href="https://sealnetchain.tech/whitepaper">Whitepaper</a>
+      </div>
     </div>
-
-    <h3>On-Chain Assets</h3>
-    <table>
-      <thead><tr><th>Asset Name</th><th>Total Supply</th><th>Units</th><th>Reissuable</th><th>IPFS Metadata</th></tr></thead>
-      <tbody id="assetsBody"></tbody>
-    </table>
-
-    <h3>Latest Blocks</h3>
-    <table>
-      <thead><tr><th>Height</th><th>Block Hash</th><th>Transactions</th><th>Size (Bytes)</th><th>Timestamp (UTC)</th></tr></thead>
-      <tbody id="blocksBody"></tbody>
-    </table>
-  </div>
+  </footer>
 
   <script>
-    async function loadOverview() {
-      const res = await fetch('/api/overview');
-      const data = await res.json();
-      document.getElementById('height').textContent = data.height;
-      document.getElementById('diff').textContent = Number(data.difficulty).toFixed(6);
-      document.getElementById('peers').textContent = data.connections;
-      const assetEntries = Object.entries(data.assets || {});
-      document.getElementById('assetCount').textContent = assetEntries.length;
+    let currentTipHeight = null;
 
-      document.getElementById('assetsBody').innerHTML = assetEntries.map(([name, info]) => `
-        <tr>
-          <td><a onclick="searchVal('${name}')">${name}</a></td>
-          <td>${Number(info.amount).toLocaleString()}</td>
-          <td>${info.units}</td>
-          <td>${info.reissuable ? 'Yes' : 'No'}</td>
-          <td>${info.ipfs_hash || '-'}</td>
-        </tr>
-      `).join('');
+    function toggleTheme() {
+      const root = document.documentElement;
+      const nextDark = !root.classList.contains('dark');
+      root.classList.toggle('dark', nextDark);
+      try {
+        localStorage.setItem('sealnet-explorer-theme', nextDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
 
-      document.getElementById('blocksBody').innerHTML = (data.latestBlocks || []).map(b => `
-        <tr>
-          <td><a onclick="searchVal('${b.height}')">${b.height}</a></td>
-          <td style="font-family:monospace"><a onclick="searchVal('${b.hash}')">${b.hash.slice(0, 24)}...</a></td>
-          <td>${b.txCount}</td>
-          <td>${b.size}</td>
-          <td>${new Date(b.time * 1000).toISOString().replace('T', ' ').slice(0, 19)}</td>
-        </tr>
-      `).join('');
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function copyText(text, btnEl) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        if (btnEl) {
+          const original = btnEl.dataset.label || btnEl.textContent;
+          btnEl.dataset.label = original;
+          btnEl.textContent = 'Copied';
+          btnEl.classList.add('copied');
+          setTimeout(() => {
+            btnEl.textContent = original;
+            btnEl.classList.remove('copied');
+          }, 1400);
+        }
+      } catch (e) {}
+    }
+
+    function copyElementText(elementId, btnEl) {
+      const el = document.getElementById(elementId);
+      if (el) copyText(el.textContent || '', btnEl);
+    }
+
+    function closeResult() {
+      document.getElementById('resultBox').classList.add('hidden');
+    }
+
+    function renderCopyBtn(value) {
+      const safe = escapeHtml(value);
+      return `<button type="button" class="copy-btn" data-copy="${safe}" onclick="copyText(this.getAttribute('data-copy'), this)" title="Copy to clipboard">Copy</button>`;
+    }
+
+    async function loadOverview(manual) {
+      const icon = document.getElementById('refreshIcon');
+      if (manual && icon) icon.classList.add('spin');
+
+      try {
+        const res = await fetch('/api/overview');
+        const data = await res.json();
+        const heightNum = Number(data.height) || 0;
+        currentTipHeight = heightNum;
+
+        document.getElementById('height').textContent = '#' + heightNum.toLocaleString('en-US');
+        const circulating = Math.min(21000000, heightNum * 5);
+        document.getElementById('circulatingSupply').textContent = circulating.toLocaleString('en-US') + ' SLNT';
+        document.getElementById('diff').textContent = Number(data.difficulty).toFixed(6);
+        document.getElementById('peers').textContent = Number(data.connections).toLocaleString('en-US');
+
+        const assetEntries = Object.entries(data.assets || {});
+        document.getElementById('assetCount').textContent = assetEntries.length.toLocaleString('en-US');
+
+        document.getElementById('assetsBody').innerHTML = assetEntries.length
+          ? assetEntries.map(([name, info]) => {
+              const isSealgold = name.toUpperCase().startsWith('SEALGOLD');
+              const safeName = escapeHtml(name);
+              const nameControl = isSealgold
+                ? `<button type="button" class="badge-sealgold" onclick="searchVal('${safeName}')">${safeName}</button>`
+                : `<button type="button" class="explorer-link" onclick="searchVal('${safeName}')">${safeName}</button>`;
+
+              let ipfsCell = '<span style="color:var(--text-muted)">—</span>';
+              if (info.ipfs_hash) {
+                const safeCid = escapeHtml(info.ipfs_hash);
+                const shortCid = safeCid.length > 22
+                  ? safeCid.slice(0, 12) + '…' + safeCid.slice(-8)
+                  : safeCid;
+                ipfsCell = `
+                  <div class="hash-cell">
+                    <a class="ipfs-link" href="https://ipfs.io/ipfs/${safeCid}" target="_blank" rel="noopener noreferrer" title="Open ${safeCid} on IPFS">${shortCid} &#8599;</a>
+                    ${renderCopyBtn(info.ipfs_hash)}
+                  </div>
+                `;
+              }
+
+              return `
+                <tr>
+                  <td>${nameControl}</td>
+                  <td class="mono">${Number(info.amount).toLocaleString('en-US')}</td>
+                  <td class="mono">${escapeHtml(info.units)}</td>
+                  <td><span class="badge-pill">${info.reissuable ? 'Yes' : 'No (Locked)'}</span></td>
+                  <td>${ipfsCell}</td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:24px;">No assets found.</td></tr>';
+
+        const blocks = data.latestBlocks || [];
+        document.getElementById('blocksBody').innerHTML = blocks.length
+          ? blocks.map(b => {
+              const safeHash = escapeHtml(b.hash || '');
+              const shortHash = safeHash.length > 24
+                ? safeHash.slice(0, 14) + '…' + safeHash.slice(-10)
+                : safeHash;
+              return `
+                <tr>
+                  <td class="mono"><button type="button" class="explorer-link" onclick="searchVal('${Number(b.height)}')">#${Number(b.height).toLocaleString('en-US')}</button></td>
+                  <td class="mono">
+                    <div class="hash-cell">
+                      <button type="button" class="explorer-link" onclick="searchVal('${safeHash}')" title="${safeHash}">${shortHash}</button>
+                      ${renderCopyBtn(b.hash || '')}
+                    </div>
+                  </td>
+                  <td class="mono">${Number(b.txCount).toLocaleString('en-US')}</td>
+                  <td class="mono">${Number(b.size).toLocaleString('en-US')}</td>
+                  <td class="mono">${new Date(b.time * 1000).toISOString().replace('T', ' ').slice(0, 19)}</td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:24px;">No blocks available.</td></tr>';
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (icon) {
+          setTimeout(() => icon.classList.remove('spin'), 250);
+        }
+      }
     }
 
     async function searchVal(val) {
@@ -101,16 +1028,91 @@
       await doSearch();
     }
 
+    function searchLatestBlock() {
+      if (currentTipHeight !== null) {
+        searchVal(String(currentTipHeight));
+      }
+    }
+
+    function renderResultSummary(payload) {
+      const summary = document.getElementById('resultSummary');
+      const items = [];
+      const data = payload && payload.data ? payload.data : null;
+
+      if (data) {
+        if (payload.type === 'block') {
+          if (data.height !== undefined) items.push({ k: 'Height', v: '#' + Number(data.height).toLocaleString('en-US'), copy: false });
+          if (data.hash) items.push({ k: 'Block Hash', v: data.hash, copy: true });
+          if (Array.isArray(data.tx) && data.tx[0] && data.tx[0].txid) {
+            items.push({ k: 'Coinbase TxID', v: data.tx[0].txid, copy: true });
+          }
+        } else if (payload.type === 'tx') {
+          if (data.txid) items.push({ k: 'TxID', v: data.txid, copy: true });
+          if (data.blockhash) items.push({ k: 'Block Hash', v: data.blockhash, copy: true });
+        } else if (payload.type === 'address') {
+          if (data.address) items.push({ k: 'Address', v: data.address, copy: true });
+          if (Array.isArray(data.txids) && data.txids[0]) {
+            items.push({ k: 'Latest TxID', v: data.txids[0], copy: true });
+          }
+        } else if (payload.type === 'asset') {
+          if (data.name) items.push({ k: 'Asset', v: data.name, copy: false });
+          if (data.ipfs_hash) items.push({ k: 'IPFS CID', v: data.ipfs_hash, copy: true, ipfs: true });
+        }
+      }
+
+      if (!items.length) {
+        summary.classList.add('hidden');
+        summary.innerHTML = '';
+        return;
+      }
+
+      summary.innerHTML = items.map(item => {
+        const safeV = escapeHtml(item.v);
+        const valHtml = item.ipfs
+          ? `<a class="ipfs-link" href="https://ipfs.io/ipfs/${safeV}" target="_blank" rel="noopener noreferrer">${safeV} &#8599;</a>`
+          : `<span class="result-v">${safeV}</span>`;
+        return `
+          <div class="result-kv">
+            <span class="result-k">${escapeHtml(item.k)}:</span>
+            ${valHtml}
+            ${item.copy ? renderCopyBtn(item.v) : ''}
+          </div>
+        `;
+      }).join('');
+      summary.classList.remove('hidden');
+    }
+
     async function doSearch() {
       const q = document.getElementById('q').value.trim();
       if (!q) return;
-      const res = await fetch('/api/search/' + encodeURIComponent(q));
-      const data = await res.json();
-      document.getElementById('resultJson').textContent = JSON.stringify(data, null, 2);
-      document.getElementById('resultBox').classList.remove('hidden');
+
+      const box = document.getElementById('resultBox');
+      const badge = document.getElementById('resultTypeBadge');
+      const pre = document.getElementById('resultJson');
+
+      try {
+        const res = await fetch('/api/search/' + encodeURIComponent(q));
+        const data = await res.json();
+        badge.textContent = data.type ? String(data.type).toUpperCase() : (res.ok ? 'RESULT' : 'ERROR');
+        pre.textContent = JSON.stringify(data, null, 2);
+        renderResultSummary(data);
+        box.classList.remove('hidden');
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        badge.textContent = 'ERROR';
+        pre.textContent = JSON.stringify({ error: err.message || 'Search failed.' }, null, 2);
+        document.getElementById('resultSummary').classList.add('hidden');
+        box.classList.remove('hidden');
+      }
     }
 
-    loadOverview();
+    (async function init() {
+      await loadOverview(false);
+      const initialQ = new URLSearchParams(window.location.search).get('q');
+      if (initialQ) {
+        await searchVal(initialQ.trim());
+      }
+    })();
   </script>
 </body>
 </html>
