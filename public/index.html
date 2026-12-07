@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SealNet Block &amp; Asset Explorer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0d1714; color: #e8f1ee; margin: 0; padding: 24px; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1f3b32; padding-bottom: 16px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.5rem; color: #f5b942; }
+    .sub { color: #8fb3a7; font-size: 0.9rem; }
+    .search-box { display: flex; gap: 8px; margin-bottom: 24px; }
+    input { flex: 1; padding: 12px 14px; border-radius: 6px; border: 1px solid #284d41; background: #13241f; color: #fff; font-size: 0.95rem; }
+    button { padding: 12px 20px; border-radius: 6px; border: none; background: #f5b942; color: #0d1714; font-weight: 700; cursor: pointer; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #13241f; border: 1px solid #1f3b32; border-radius: 8px; padding: 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 0.85rem; color: #8fb3a7; text-transform: uppercase; }
+    .card .val { font-size: 1.4rem; font-weight: 700; color: #fff; }
+    table { width: 100%; border-collapse: collapse; background: #13241f; border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #1f3b32; font-size: 0.9rem; }
+    th { background: #19312a; color: #8fb3a7; }
+    a { color: #f5b942; text-decoration: none; cursor: pointer; }
+    pre { background: #09110e; border: 1px solid #1f3b32; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #a7f3d0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SealNet Explorer</h1>
+        <div class="sub">Mainnet Seed Node: 130.210.59.11 &bull; KawPow Proof-of-Work</div>
+      </div>
+      <button onclick="loadOverview()">Refresh</button>
+    </header>
+
+    <div class="search-box">
+      <input id="q" placeholder="Search block height, block/tx hash, S-address, or asset (e.g. SEALGOLD)..." onkeydown="if(event.key==='Enter') doSearch()" />
+      <button onclick="doSearch()">Search</button>
+    </div>
+
+    <div id="resultBox" class="hidden">
+      <h3>Search Result <a style="float:right;font-size:0.85rem" onclick="document.getElementById('resultBox').classList.add('hidden')">Close</a></h3>
+      <pre id="resultJson"></pre>
+    </div>
+
+    <div class="cards">
+      <div class="card"><h3>Block Height</h3><div class="val" id="height">-</div></div>
+      <div class="card"><h3>Network Difficulty</h3><div class="val" id="diff">-</div></div>
+      <div class="card"><h3>Active Peers</h3><div class="val" id="peers">-</div></div>
+      <div class="card"><h3>Issued Assets</h3><div class="val" id="assetCount">-</div></div>
+    </div>
+
+    <h3>On-Chain Assets</h3>
+    <table>
+      <thead><tr><th>Asset Name</th><th>Total Supply</th><th>Units</th><th>Reissuable</th><th>IPFS Metadata</th></tr></thead>
+      <tbody id="assetsBody"></tbody>
+    </table>
+
+    <h3>Latest Blocks</h3>
+    <table>
+      <thead><tr><th>Height</th><th>Block Hash</th><th>Transactions</th><th>Size (Bytes)</th><th>Timestamp (UTC)</th></tr></thead>
+      <tbody id="blocksBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadOverview() {
+      const res = await fetch('/api/overview');
+      const data = await res.json();
+      document.getElementById('height').textContent = data.height;
+      document.getElementById('diff').textContent = Number(data.difficulty).toFixed(6);
+      document.getElementById('peers').textContent = data.connections;
+      const assetEntries = Object.entries(data.assets || {});
+      document.getElementById('assetCount').textContent = assetEntries.length;
+
+      document.getElementById('assetsBody').innerHTML = assetEntries.map(([name, info]) => `
+        <tr>
+          <td><a onclick="searchVal('${name}')">${name}</a></td>
+          <td>${Number(info.amount).toLocaleString()}</td>
+          <td>${info.units}</td>
+          <td>${info.reissuable ? 'Yes' : 'No'}</td>
+          <td>${info.ipfs_hash || '-'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('blocksBody').innerHTML = (data.latestBlocks || []).map(b => `
+        <tr>
+          <td><a onclick="searchVal('${b.height}')">${b.height}</a></td>
+          <td style="font-family:monospace"><a onclick="searchVal('${b.hash}')">${b.hash.slice(0, 24)}...</a></td>
+          <td>${b.txCount}</td>
+          <td>${b.size}</td>
+          <td>${new Date(b.time * 1000).toISOString().replace('T', ' ').slice(0, 19)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function searchVal(val) {
+      document.getElementById('q').value = val;
+      await doSearch();
+    }
+
+    async function doSearch() {
+      const q = document.getElementById('q').value.trim();
+      if (!q) return;
+      const res = await fetch('/api/search/' + encodeURIComponent(q));
+      const data = await res.json();
+      document.getElementById('resultJson').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('resultBox').classList.remove('hidden');
+    }
+
+    loadOverview();
+  </script>
+</body>
+</html>
