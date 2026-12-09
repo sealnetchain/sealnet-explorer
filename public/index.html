@@ -199,6 +199,37 @@
       flex-shrink: 0;
     }
 
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: var(--surface-subtle);
+    }
+
+    .nav-link.active {
+      color: var(--emerald-text);
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -712,6 +743,10 @@
       </a>
 
       <div class="header-actions">
+        <nav class="header-nav" aria-label="Explorer Navigation">
+          <a href="/" class="nav-link active">Explorer</a>
+          <a href="/nodes" class="nav-link">Nodes</a>
+        </nav>
         <a href="https://sealnetchain.tech" class="btn btn-outline">
           <span aria-hidden="true">&larr;</span>
           <span class="back-label">Back to Main Site</span>
@@ -869,6 +904,7 @@
     <div class="container footer-inner">
       <span>&copy; 2026 SealNet Chain &middot; Open-Source MIT License</span>
       <div class="footer-links">
+        <a href="/nodes">Nodes</a>
         <a href="https://sealnetchain.tech">Main Site</a>
         <a href="https://sealnetchain.tech/developers">Developers</a>
         <a href="https://sealnetchain.tech/whitepaper">Whitepaper</a>

@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SealNet Peers &amp; Addnodes · Mainnet Network Nodes</title>
+  <meta name="description" content="Live SealNet (SLNT) Layer-1 P2P peer list, seed nodes, and one-click sealnet.conf addnode generator on port 18844." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sealnet-explorer-theme');
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #F7F8FA;
+      --surface-elevated: #FFFFFF;
+      --surface-subtle: #F1F3F6;
+      --surface-header: rgba(255, 255, 255, 0.90);
+      --surface-code: #0F1115;
+      --text-primary: #0F1115;
+      --text-secondary: #525866;
+      --text-muted: #6B7280;
+      --border-hairline: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --emerald: #10B981;
+      --emerald-text: #047857;
+      --emerald-soft: rgba(16, 185, 129, 0.10);
+      --emerald-border: rgba(16, 185, 129, 0.30);
+      --gold: #D97706;
+      --gold-text: #B45309;
+      --gold-soft: rgba(217, 119, 6, 0.10);
+      --gold-border: rgba(217, 119, 6, 0.32);
+      --btn-primary-bg: #111827;
+      --btn-primary-hover: #1F2937;
+      --btn-primary-text: #FFFFFF;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --bg-primary: #0A0B0E;
+      --bg-secondary: #12141A;
+      --surface-elevated: #12141A;
+      --surface-subtle: #181B23;
+      --surface-header: rgba(10, 11, 14, 0.90);
+      --surface-code: #0D0F14;
+      --text-primary: #F4F5F7;
+      --text-secondary: #949BA8;
+      --text-muted: #6E7685;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --emerald: #10B981;
+      --emerald-text: #34D399;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.30);
+      --gold: #D97706;
+      --gold-text: #FBBF24;
+      --gold-soft: rgba(217, 119, 6, 0.14);
+      --gold-border: rgba(217, 119, 6, 0.34);
+      --btn-primary-bg: #2fbf84;
+      --btn-primary-hover: #27a873;
+      --btn-primary-text: #0A0B0E;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .mono, code, pre, .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    @media (min-width: 640px) {
+      .container { padding: 0 32px; }
+    }
+
+    /* Sticky 68px Institutional Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 68px;
+      background: var(--surface-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #111827;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    html.dark .brand-mark {
+      background: #181B23;
+      border: 1px solid var(--border-strong);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-explorer {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald-border);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 560px) {
+      .brand-sub { display: none; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: var(--surface-subtle);
+    }
+
+    .nav-link.active {
+      color: var(--emerald-text);
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 7px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-outline {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-subtle);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+    }
+
+    .btn-icon {
+      width: 38px;
+      padding: 0;
+    }
+
+    @media (max-width: 720px) {
+      .back-label { display: none; }
+    }
+
+    main {
+      flex: 1;
+      padding: 32px 0 64px;
+    }
+
+    /* Page Hero Banner */
+    .page-panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 24px;
+    }
+
+    .panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-top h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-desc {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .status-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--emerald-text);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+
+    /* KPI Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .metric-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .metric-val {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* sealnet.conf Addnode Box */
+    .conf-card {
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+
+    .conf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .conf-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .conf-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .conf-pre {
+      margin: 0;
+      padding: 16px 18px;
+      background: var(--surface-code);
+      color: #E5E7EB;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      overflow-x: auto;
+      max-height: 280px;
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .table-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    tbody tr {
+      transition: background-color 120ms ease;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-secondary);
+    }
+
+    .badge-seed {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+    }
+
+    .badge-pill-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+    }
+
+    .addr-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .copy-btn.copied {
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+      background: var(--emerald-soft);
+    }
+
+    .btn-copy-primary {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+
+    .btn-copy-primary.copied {
+      background: var(--emerald);
+      color: #0A0B0E;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      background: #0A0B0E;
+      color: #949BA8;
+      padding: 20px 0;
+      font-size: 12.5px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .footer-links a {
+      color: #949BA8;
+      text-decoration: none;
+      transition: color 150ms ease;
+    }
+
+    .footer-links a:hover {
+      color: #FFFFFF;
+    }
+
+    .spin { animation: spin 0.7s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .sun-icon { display: none; }
+    .moon-icon { display: block; }
+    html.dark .sun-icon { display: block; }
+    html.dark .moon-icon { display: none; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <polygon points="12,7.5 16.5,12 12,16.5 7.5,12" stroke="#10B981" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">SealNet</span>
+            <span class="badge-explorer">Explorer</span>
+          </div>
+          <div class="brand-sub">Mainnet &bull; KAWPOW Proof-of-Work</div>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <nav class="header-nav" aria-label="Explorer Navigation">
+          <a href="/" class="nav-link">Explorer</a>
+          <a href="/nodes" class="nav-link active">Nodes</a>
+        </nav>
+        <a href="https://sealnetchain.tech" class="btn btn-outline">
+          <span aria-hidden="true">&larr;</span>
+          <span class="back-label">Back to Main Site</span>
+        </a>
+        <button type="button" class="btn btn-outline" id="refreshBtn" onclick="loadNodes(true)">
+          <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+        <button type="button" class="btn btn-outline btn-icon" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle Light/Dark theme" title="Toggle Light/Dark theme">
+          <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" /><path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" /><path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <!-- Page Intro -->
+      <section class="page-panel" aria-label="Peers and Addnodes Header">
+        <div class="panel-top">
+          <div>
+            <h1>Peers &amp; Addnodes</h1>
+            <p class="panel-desc">
+              Public listening SealNet Mainnet nodes on port <span class="mono">18844</span>. Copy the active <span class="mono">addnode=</span> lines below into <span class="mono">sealnet.conf</span> if your desktop wallet shows 0 peer connections.
+            </p>
+          </div>
+          <span class="status-live">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>LIVE P2P DISCOVERY</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Network KPI Strip -->
+      <section class="metrics-grid" aria-label="Node Summary Metrics">
+        <div class="metric-card">
+          <div class="metric-label">Network Height</div>
+          <div class="metric-val" id="networkHeight">—</div>
+          <div class="metric-sub">Mainnet Chain Tip</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Public Listening Nodes</div>
+          <div class="metric-val" id="nodeCount">—</div>
+          <div class="metric-sub">Verified Port 18844 Peers</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Primary Seed Node</div>
+          <div class="metric-val" style="font-size:16px;">130.210.59.11:18844</div>
+          <div class="metric-sub">Always-On Bootstrap Anchor</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">P2P Port</div>
+          <div class="metric-val">18844</div>
+          <div class="metric-sub">SealNet Mainnet TCP</div>
+        </div>
+      </section>
+
+      <!-- One-Click Copy sealnet.conf Box -->
+      <section class="conf-card" aria-label="One-Click sealnet.conf Addnodes">
+        <div class="conf-header">
+          <div>
+            <h2 class="conf-title">One-Click <span class="mono">sealnet.conf</span> Addnodes</h2>
+            <p class="conf-sub">
+              Paste into <span class="mono">%APPDATA%\SealNet\sealnet.conf</span> (Windows) or <span class="mono">~/.sealnet/sealnet.conf</span> (Linux/macOS), then restart SealNet Core.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary btn-copy-primary" id="copyConfBtn" onclick="copyElementText('addnodeConfigPre', this)">
+            Copy sealnet.conf
+          </button>
+        </div>
+        <pre id="addnodeConfigPre" class="conf-pre">addnode=130.210.59.11:18844</pre>
+      </section>
+
+      <!-- Live Connected Peers Table -->
+      <div class="section-head">
+        <h2>Live Connected Peers</h2>
+        <span class="section-meta" id="nodesUpdatedMeta">30s Cached RPC Snapshot</span>
+      </div>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Node Address</th>
+                <th>Client Version</th>
+                <th>Synced Block Height</th>
+                <th>Latency</th>
+              </tr>
+            </thead>
+            <tbody id="nodesBody">
+              <tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:24px;">Loading public peers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 SealNet Chain &middot; Open-Source MIT License</span>
+      <div class="footer-links">
+        <a href="/">Explorer</a>
+        <a href="/nodes">Nodes</a>
+        <a href="https://sealnetchain.tech">Main Site</a>
+        <a href="https://sealnetchain.tech/developers">Developers</a>
+        <a href="https://sealnetchain.tech/whitepaper">Whitepaper</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const nextDark = !root.classList.contains('dark');
+      root.classList.toggle('dark', nextDark);
+      try {
+        localStorage.setItem('sealnet-explorer-theme', nextDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function copyText(text, btnEl) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        if (btnEl) {
+          const original = btnEl.dataset.label || btnEl.textContent;
+          btnEl.dataset.label = original;
+          btnEl.textContent = 'Copied!';
+          btnEl.classList.add('copied');
+          setTimeout(() => {
+            btnEl.textContent = original;
+            btnEl.classList.remove('copied');
+          }, 1600);
+        }
+      } catch (e) {}
+    }
+
+    function copyElementText(elementId, btnEl) {
+      const el = document.getElementById(elementId);
+      if (el) copyText(el.textContent || '', btnEl);
+    }
+
+    function renderCopyBtn(value) {
+      const safe = escapeHtml(value);
+      return `<button type="button" class="copy-btn" data-copy="${safe}" onclick="copyText(this.getAttribute('data-copy'), this)" title="Copy node address">Copy</button>`;
+    }
+
+    async function loadNodes(manual) {
+      const icon = document.getElementById('refreshIcon');
+      if (manual && icon) icon.classList.add('spin');
+
+      try {
+        const res = await fetch('/api/nodes');
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to load nodes');
+        }
+
+        const netHeight = Number(data.networkHeight) || 0;
+        const count = Number(data.count) || 0;
+        const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+
+        document.getElementById('networkHeight').textContent =
+          netHeight > 0 ? '#' + netHeight.toLocaleString('en-US') : '—';
+        document.getElementById('nodeCount').textContent = count.toLocaleString('en-US');
+        document.getElementById('addnodeConfigPre').textContent =
+          data.addnodeConfig || 'addnode=130.210.59.11:18844';
+        document.getElementById('nodesUpdatedMeta').textContent =
+          `${count} active public ${count === 1 ? 'node' : 'nodes'} · 30s cache`;
+
+        document.getElementById('nodesBody').innerHTML = nodes.length
+          ? nodes.map(node => {
+              const safeAddr = escapeHtml(node.address || '');
+              const seedBadge = node.isSeed
+                ? '<span class="badge-seed">SEED</span>'
+                : '';
+              const subver = node.subver
+                ? `<span class="badge-pill">${escapeHtml(node.subver)}</span>`
+                : '<span style="color:var(--text-muted)">—</span>';
+              const synced =
+                typeof node.syncedBlocks === 'number' && node.syncedBlocks >= 0
+                  ? `#${node.syncedBlocks.toLocaleString('en-US')}`
+                  : '—';
+              const isInSync =
+                netHeight > 0 &&
+                typeof node.syncedBlocks === 'number' &&
+                Math.abs(netHeight - node.syncedBlocks) <= 2;
+              const syncPill = isInSync
+                ? ' <span class="badge-pill badge-pill-emerald" style="margin-left:6px;">Synced</span>'
+                : '';
+              const latency =
+                typeof node.pingMs === 'number' && Number.isFinite(node.pingMs)
+                  ? `${node.pingMs} ms`
+                  : node.isSeed
+                    ? 'Primary Seed'
+                    : '—';
+
+              return `
+                <tr>
+                  <td class="mono">
+                    <div class="addr-cell">
+                      <span>${safeAddr}</span>
+                      ${seedBadge}
+                      ${renderCopyBtn(node.address || '')}
+                    </div>
+                  </td>
+                  <td class="mono">${subver}</td>
+                  <td class="mono">${synced}${syncPill}</td>
+                  <td class="mono">${escapeHtml(latency)}</td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:24px;">No public listening peers found.</td></tr>';
+      } catch (err) {
+        document.getElementById('nodesBody').innerHTML =
+          `<tr><td colspan="4" style="color:var(--gold-text);text-align:center;padding:24px;">Unable to load live peer list (${escapeHtml(err.message || 'RPC unavailable')}).</td></tr>`;
+      } finally {
+        if (icon) {
+          setTimeout(() => icon.classList.remove('spin'), 250);
+        }
+      }
+    }
+
+    loadNodes(false);
+  </script>
+</body>
+</html>

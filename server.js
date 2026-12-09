@@ -43,7 +43,38 @@ function rpc(method, params = []) {
   });
 }
 
+const PRIMARY_SEED_ADDRESS = '130.210.59.11:18844';
+const NODES_CACHE_TTL_MS = 30_000;
+let nodesCache = { expiresAt: 0, payload: null };
+
+function getExcludedPeerIps() {
+  const raw = process.env.EXCLUDED_PEER_IPS || '127.0.0.1,103.101.212.70';
+  return new Set(
+    raw
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
+  );
+}
+
+function isDisallowedOrPrivateIpv4(ip) {
+  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) return true;
+  const parts = ip.split('.').map(Number);
+  if (parts.some(n => Number.isNaN(n) || n < 0 || n > 255)) return true;
+  if (ip === '0.0.0.0') return true;
+  if (parts[0] === 127) return true;
+  if (parts[0] === 10) return true;
+  if (parts[0] === 192 && parts[1] === 168) return true;
+  if (parts[0] === 172) return true;
+  if (parts[0] === 169 && parts[1] === 254) return true;
+  return false;
+}
+
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/nodes', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'nodes.html'));
+});
 
 app.get('/api/supply/circulating', async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -101,6 +132,95 @@ app.get('/api/stats', async (req, res) => {
       port: 3333,
       stratum: 'stratum+tcp://stratum.sealnetchain.tech:3333'
     });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/nodes', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const now = Date.now();
+  if (nodesCache.payload && now < nodesCache.expiresAt) {
+    return res.json(nodesCache.payload);
+  }
+
+  try {
+    const [peerInfo, blockCount] = await Promise.all([
+      rpc('getpeerinfo'),
+      rpc('getblockcount')
+    ]);
+    const networkHeight = Number(blockCount) || 0;
+    const excludedIps = getExcludedPeerIps();
+    const peers = Array.isArray(peerInfo) ? peerInfo : [];
+
+    let seedEntry = {
+      address: PRIMARY_SEED_ADDRESS,
+      subver: '/SealNetCore:1.0.1/',
+      syncedBlocks: networkHeight,
+      pingMs: null,
+      isSeed: true
+    };
+
+    const byAddress = new Map();
+
+    for (const peer of peers) {
+      const rawAddr = typeof peer?.addr === 'string' ? peer.addr.trim() : '';
+      if (!rawAddr.endsWith(':18844')) continue;
+      const ip = rawAddr.slice(0, rawAddr.lastIndexOf(':'));
+      if (isDisallowedOrPrivateIpv4(ip)) continue;
+      if (excludedIps.has(ip)) continue;
+
+      const address = `${ip}:18844`;
+      const subver = typeof peer.subver === 'string' ? peer.subver.trim() : '';
+      const syncedBlocks =
+        typeof peer.synced_blocks === 'number' && peer.synced_blocks >= 0
+          ? peer.synced_blocks
+          : networkHeight;
+      const pingRaw =
+        typeof peer.pingtime === 'number' && Number.isFinite(peer.pingtime)
+          ? peer.pingtime
+          : typeof peer.minping === 'number' && Number.isFinite(peer.minping)
+            ? peer.minping
+            : null;
+      const pingMs = pingRaw !== null ? Math.round(pingRaw * 1000) : null;
+
+      if (address === PRIMARY_SEED_ADDRESS) {
+        seedEntry = {
+          address: PRIMARY_SEED_ADDRESS,
+          subver: subver || seedEntry.subver,
+          syncedBlocks,
+          pingMs,
+          isSeed: true
+        };
+        continue;
+      }
+
+      if (!byAddress.has(address)) {
+        byAddress.set(address, {
+          address,
+          subver,
+          syncedBlocks,
+          pingMs,
+          isSeed: false
+        });
+      }
+    }
+
+    const nodes = [seedEntry, ...byAddress.values()];
+    const addnodeConfig = nodes.map(n => `addnode=${n.address}`).join('\n');
+    const payload = {
+      networkHeight,
+      count: nodes.length,
+      addnodeConfig,
+      nodes
+    };
+
+    nodesCache = {
+      expiresAt: now + NODES_CACHE_TTL_MS,
+      payload
+    };
+
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
