@@ -15,6 +15,7 @@ const getConf = (key, fallback) => {
 const RPC_USER = getConf('rpcuser', 'sealnetuser');
 const RPC_PASS = getConf('rpcpassword', 'localtestpassword123');
 const RPC_PORT = parseInt(getConf('rpcport', '18845'), 10);
+const rpcAgent = new http.Agent({ keepAlive: true, maxSockets: 16 });
 
 function rpc(method, params = []) {
   return new Promise((resolve, reject) => {
@@ -24,6 +25,7 @@ function rpc(method, params = []) {
       port: RPC_PORT,
       path: '/',
       method: 'POST',
+      agent: rpcAgent,
       auth: `${RPC_USER}:${RPC_PASS}`,
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
     }, res => {
@@ -46,6 +48,183 @@ function rpc(method, params = []) {
 const PRIMARY_SEED_ADDRESS = '130.210.59.11:18844';
 const NODES_CACHE_TTL_MS = 30_000;
 let nodesCache = { expiresAt: 0, payload: null };
+
+const RICHLIST_CACHE_TTL_MS = 600_000; // 10 minutes
+const RICHLIST_LIMIT = 100;
+const ADDRESS_LABELS = {
+  // 'S...': 'Official Pool'
+};
+
+let richlistCache = { expiresAt: 0, payload: null, error: null };
+let richlistRefreshPromise = null;
+const richlistIndexerState = {
+  lastHeight: -1,
+  recentHashes: new Map(),
+  utxoMap: new Map(), // `${txid}:${vout}` -> { address, satoshis }
+  balanceByAddress: new Map() // address -> satoshis
+};
+
+function toSatoshis(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.round(n * 1e8);
+}
+
+function extractOutputAddress(vout) {
+  const spk = vout && vout.scriptPubKey ? vout.scriptPubKey : null;
+  if (!spk) return null;
+  if (Array.isArray(spk.addresses) && typeof spk.addresses[0] === 'string') {
+    return spk.addresses[0];
+  }
+  if (typeof spk.address === 'string') {
+    return spk.address;
+  }
+  return null;
+}
+
+function resetRichlistIndexerState() {
+  richlistIndexerState.lastHeight = -1;
+  richlistIndexerState.recentHashes.clear();
+  richlistIndexerState.utxoMap.clear();
+  richlistIndexerState.balanceByAddress.clear();
+}
+
+function applyBlockToUtxoIndex(block) {
+  const txs = Array.isArray(block?.tx) ? block.tx : [];
+  for (const tx of txs) {
+    if (!tx || typeof tx.txid !== 'string') continue;
+
+    const vins = Array.isArray(tx.vin) ? tx.vin : [];
+    for (const vin of vins) {
+      if (!vin || vin.coinbase || typeof vin.txid !== 'string' || typeof vin.vout !== 'number') {
+        continue;
+      }
+      const key = `${vin.txid}:${vin.vout}`;
+      const spent = richlistIndexerState.utxoMap.get(key);
+      if (spent) {
+        richlistIndexerState.utxoMap.delete(key);
+        const cur = richlistIndexerState.balanceByAddress.get(spent.address) || 0;
+        const next = cur - spent.satoshis;
+        if (next > 0) {
+          richlistIndexerState.balanceByAddress.set(spent.address, next);
+        } else {
+          richlistIndexerState.balanceByAddress.delete(spent.address);
+        }
+      }
+    }
+
+    const vouts = Array.isArray(tx.vout) ? tx.vout : [];
+    for (const vout of vouts) {
+      const satoshis = toSatoshis(vout?.value);
+      if (satoshis <= 0 || typeof vout?.n !== 'number') continue;
+      const addr = extractOutputAddress(vout);
+      if (!addr || !addr.startsWith('S')) continue;
+
+      const key = `${tx.txid}:${vout.n}`;
+      richlistIndexerState.utxoMap.set(key, { address: addr, satoshis });
+      const prev = richlistIndexerState.balanceByAddress.get(addr) || 0;
+      richlistIndexerState.balanceByAddress.set(addr, prev + satoshis);
+    }
+  }
+}
+
+async function fetchBlockByHeight(height) {
+  const hash = await rpc('getblockhash', [height]);
+  const block = await rpc('getblock', [hash, 2]);
+  return { height, hash, block };
+}
+
+async function buildRichlistSnapshot() {
+  const chain = await rpc('getblockchaininfo');
+  const tipHeight = Number(chain?.blocks) || 0;
+
+  if (richlistIndexerState.lastHeight > tipHeight) {
+    resetRichlistIndexerState();
+  } else if (richlistIndexerState.lastHeight >= 0) {
+    const prevHash = richlistIndexerState.recentHashes.get(richlistIndexerState.lastHeight);
+    const liveHash = await rpc('getblockhash', [richlistIndexerState.lastHeight]).catch(() => null);
+    if (!prevHash || liveHash !== prevHash) {
+      resetRichlistIndexerState();
+    }
+  }
+
+  const startHeight = richlistIndexerState.lastHeight + 1;
+  const BATCH_SIZE = 20;
+
+  for (let h = startHeight; h <= tipHeight; h += BATCH_SIZE) {
+    const end = Math.min(tipHeight, h + BATCH_SIZE - 1);
+    const heights = [];
+    for (let k = h; k <= end; k++) heights.push(k);
+    const batch = await Promise.all(heights.map(fetchBlockByHeight));
+    batch.sort((a, b) => a.height - b.height);
+    for (const item of batch) {
+      applyBlockToUtxoIndex(item.block);
+      richlistIndexerState.lastHeight = item.height;
+      richlistIndexerState.recentHashes.set(item.height, item.hash);
+      if (richlistIndexerState.recentHashes.size > 64) {
+        const oldestKey = richlistIndexerState.recentHashes.keys().next().value;
+        if (oldestKey !== undefined) {
+          richlistIndexerState.recentHashes.delete(oldestKey);
+        }
+      }
+    }
+  }
+
+  const circulatingSupply = Math.min(21000000, tipHeight * 5);
+  const funded = [];
+  for (const [address, satoshis] of richlistIndexerState.balanceByAddress.entries()) {
+    if (satoshis > 0) {
+      funded.push({ address, satoshis });
+    }
+  }
+  funded.sort((a, b) => b.satoshis - a.satoshis || a.address.localeCompare(b.address));
+
+  const richlist = funded.slice(0, RICHLIST_LIMIT).map((item, idx) => {
+    const balance = Number((item.satoshis / 1e8).toFixed(8));
+    const percent = circulatingSupply > 0
+      ? Number(((balance / circulatingSupply) * 100).toFixed(4))
+      : 0;
+    const label = ADDRESS_LABELS[item.address] || null;
+    return {
+      rank: idx + 1,
+      address: item.address,
+      balance,
+      percent,
+      label
+    };
+  });
+
+  const payload = {
+    totalAddresses: funded.length,
+    circulatingSupply,
+    height: tipHeight,
+    updatedAt: new Date().toISOString(),
+    richlist
+  };
+
+  richlistCache = {
+    expiresAt: Date.now() + RICHLIST_CACHE_TTL_MS,
+    payload,
+    error: null
+  };
+  return payload;
+}
+
+function triggerRichlistRefresh() {
+  if (!richlistRefreshPromise) {
+    richlistRefreshPromise = buildRichlistSnapshot()
+      .catch((err) => {
+        console.error('Rich list refresh failed:', err.message);
+        richlistCache.error = err.message || 'Failed to build rich list snapshot.';
+        richlistCache.expiresAt = Date.now() + 30_000;
+        return richlistCache.payload;
+      })
+      .finally(() => {
+        richlistRefreshPromise = null;
+      });
+  }
+  return richlistRefreshPromise;
+}
 
 function getExcludedPeerIps() {
   const raw = process.env.EXCLUDED_PEER_IPS || '127.0.0.1,103.101.212.70';
@@ -74,6 +253,16 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/nodes', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'nodes.html'));
+});
+
+app.get('/richlist', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'richlist.html'));
+});
+
+app.get('/address/:addr', (req, res) => {
+  const addr = String(req.params.addr || '').trim();
+  if (!addr) return res.redirect('/');
+  res.redirect('/?q=' + encodeURIComponent(addr));
 });
 
 app.get('/api/supply/circulating', async (req, res) => {
@@ -226,6 +415,42 @@ app.get('/api/nodes', async (req, res) => {
   }
 });
 
+app.get('/api/richlist', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const now = Date.now();
+
+  if (richlistCache.payload && now < richlistCache.expiresAt) {
+    return res.json(richlistCache.payload);
+  }
+
+  if (!richlistCache.payload) {
+    triggerRichlistRefresh();
+    if (richlistCache.error && !richlistRefreshPromise) {
+      return res.status(503).json({
+        building: false,
+        error: richlistCache.error
+      });
+    }
+    return res.status(202).json({
+      building: true,
+      message: 'Building initial UTXO rich list snapshot. Please retry shortly.'
+    });
+  }
+
+  try {
+    const updated = await triggerRichlistRefresh();
+    if (updated) {
+      return res.json(updated);
+    }
+    return res.json(richlistCache.payload);
+  } catch (err) {
+    if (richlistCache.payload) {
+      return res.json(richlistCache.payload);
+    }
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/overview', async (req, res) => {
   try {
     const [chain, net, assets] = await Promise.all([
@@ -296,4 +521,11 @@ app.get('/api/search/:q', async (req, res) => {
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`SealNet Explorer listening on http://127.0.0.1:${PORT}`);
+  triggerRichlistRefresh();
+  const richlistTimer = setInterval(() => {
+    triggerRichlistRefresh();
+  }, RICHLIST_CACHE_TTL_MS);
+  if (typeof richlistTimer.unref === 'function') {
+    richlistTimer.unref();
+  }
 });
