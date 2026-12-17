@@ -314,9 +314,11 @@ app.get('/api/stats', async (req, res) => {
       difficulty: chain.difficulty,
       connections: net.connections,
       networkHashrate: mining.networkhashps || 0,
-      poolHashrate: mining.networkhashps || 0,
+      poolHashrate: poolLocal.poolHashrate || 0,
       miners,
       workers,
+      blocksFound: poolLocal.blocksFound || 0,
+      lastBlockFound: poolLocal.lastBlockTime || 0,
       fee: 0,
       port: 3333,
       stratum: 'stratum+tcp://stratum.sealnetchain.tech:3333'
@@ -451,35 +453,58 @@ app.get('/api/richlist', async (req, res) => {
   }
 });
 
+let overviewCache = { data: null, expiresAt: 0, pending: null };
+
 app.get('/api/overview', async (req, res) => {
   try {
-    const [chain, net, assets] = await Promise.all([
-      rpc('getblockchaininfo'),
-      rpc('getnetworkinfo'),
-      rpc('listassets', ['*', true])
-    ]);
-    const latestBlocks = [];
-    const start = chain.blocks;
-    const end = Math.max(0, start - 9);
-    for (let h = start; h >= end; h--) {
-      const hash = await rpc('getblockhash', [h]);
-      const block = await rpc('getblock', [hash]);
-      latestBlocks.push({
-        height: block.height,
-        hash: block.hash,
-        time: block.time,
-        txCount: block.tx.length,
-        size: block.size
+    const now = Date.now();
+    if (overviewCache.data && now < overviewCache.expiresAt) {
+      res.set('Cache-Control', 'public, max-age=5');
+      return res.json(overviewCache.data);
+    }
+    if (!overviewCache.pending) {
+      overviewCache.pending = (async () => {
+        const [chain, net, assets] = await Promise.all([
+          rpc('getblockchaininfo'),
+          rpc('getnetworkinfo'),
+          rpc('listassets', ['*', true])
+        ]);
+        const start = chain.blocks;
+        const end = Math.max(0, start - 9);
+        const heights = [];
+        for (let h = start; h >= end; h--) heights.push(h);
+        const latestBlocks = await Promise.all(
+          heights.map(async (h) => {
+            const hash = await rpc('getblockhash', [h]);
+            const block = await rpc('getblock', [hash]);
+            return {
+              height: block.height,
+              hash: block.hash,
+              time: block.time,
+              txCount: block.tx.length,
+              size: block.size
+            };
+          })
+        );
+        const payload = {
+          height: chain.blocks,
+          difficulty: chain.difficulty,
+          connections: net.connections,
+          assets,
+          latestBlocks
+        };
+        overviewCache.data = payload;
+        overviewCache.expiresAt = Date.now() + 5000;
+        return payload;
+      })().finally(() => {
+        overviewCache.pending = null;
       });
     }
-    res.json({
-      height: chain.blocks,
-      difficulty: chain.difficulty,
-      connections: net.connections,
-      assets,
-      latestBlocks
-    });
+    const data = await overviewCache.pending;
+    res.set('Cache-Control', 'public, max-age=5');
+    res.json(data);
   } catch (err) {
+    if (overviewCache.data) return res.json(overviewCache.data);
     res.status(500).json({ error: err.message });
   }
 });
